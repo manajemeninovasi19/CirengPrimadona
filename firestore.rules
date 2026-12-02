@@ -1,0 +1,444 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Global Hardened Helpers
+    // =========================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // =========================================================
+    // Entity Validation Blueprints
+    // =========================================================
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 200000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreConfig(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'storeName',
+          'branchName',
+          'shiftName',
+          'shiftHours',
+          'dailyTarget',
+          'monthlyTarget',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'storeName',
+          'branchName',
+          'address',
+          'phone',
+          'logoUrl',
+          'shiftName',
+          'shiftHours',
+          'dailyTarget',
+          'monthlyTarget',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.storeName is string
+        && data.storeName.size() >= 1
+        && data.storeName.size() <= 100
+        && data.branchName is string
+        && data.branchName.size() >= 1
+        && data.branchName.size() <= 100
+        && (!data.keys().hasAny(['address']) || (data.address is string && data.address.size() <= 250))
+        && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 40))
+        && (!data.keys().hasAny(['logoUrl']) || (data.logoUrl is string && data.logoUrl.size() <= 350000))
+        && data.shiftName is string
+        && data.shiftName.size() >= 1
+        && data.shiftName.size() <= 60
+        && data.shiftHours is string
+        && data.shiftHours.size() >= 1
+        && data.shiftHours.size() <= 60
+        && data.dailyTarget is number
+        && data.dailyTarget >= 0
+        && data.monthlyTarget is number
+        && data.monthlyTarget >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'sku',
+          'name',
+          'category',
+          'categoryLabel',
+          'price',
+          'hpp',
+          'stock',
+          'unit',
+          'minStock',
+          'imageUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'sku',
+          'name',
+          'shortDesc',
+          'category',
+          'categoryLabel',
+          'badgeText',
+          'badgeVariant',
+          'price',
+          'hpp',
+          'stock',
+          'unit',
+          'minStock',
+          'imageUrl',
+          'featuredInPos',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.sku is string
+        && data.sku.size() >= 1
+        && data.sku.size() <= 60
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && (!data.keys().hasAny(['shortDesc']) || (data.shortDesc is string && data.shortDesc.size() <= 250))
+        && data.category is string
+        && data.category in ['goreng', 'isi', 'frozen', 'saus', 'minuman', 'umum']
+        && data.categoryLabel is string
+        && data.categoryLabel.size() >= 1
+        && data.categoryLabel.size() <= 80
+        && (!data.keys().hasAny(['badgeText']) || (data.badgeText is string && data.badgeText.size() <= 40))
+        && (!data.keys().hasAny(['badgeVariant']) || (data.badgeVariant is string && data.badgeVariant in ['primary', 'secondary', 'tertiary', 'inverse', 'neutral']))
+        && data.price is number
+        && data.price >= 0
+        && data.hpp is number
+        && data.hpp >= 0
+        && data.stock is number
+        && data.stock >= 0
+        && data.unit is string
+        && data.unit.size() >= 1
+        && data.unit.size() <= 30
+        && data.minStock is number
+        && data.minStock >= 0
+        && data.imageUrl is string
+        && data.imageUrl.size() <= 350000
+        && (!data.keys().hasAny(['featuredInPos']) || data.featuredInPos is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCashierStaff(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'email',
+          'role',
+          'roleTitle',
+          'shift',
+          'avatarUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'email',
+          'role',
+          'roleTitle',
+          'shift',
+          'avatarUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && data.email is string
+        && data.email.size() <= 160
+        && data.role is string
+        && data.role in ['kasir', 'owner']
+        && data.roleTitle is string
+        && data.roleTitle.size() >= 1
+        && data.roleTitle.size() <= 80
+        && data.shift is string
+        && data.shift.size() >= 1
+        && data.shift.size() <= 60
+        && data.avatarUrl is string
+        && data.avatarUrl.size() <= 350000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPosTransaction(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'code',
+          'timestamp',
+          'displayTime',
+          'displayDate',
+          'cashierName',
+          'method',
+          'methodLabel',
+          'items',
+          'subtotal',
+          'tax',
+          'total',
+          'status',
+          'channel',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'code',
+          'timestamp',
+          'displayTime',
+          'displayDate',
+          'cashierName',
+          'method',
+          'methodLabel',
+          'referenceCode',
+          'items',
+          'subtotal',
+          'tax',
+          'total',
+          'cashTendered',
+          'changeAmount',
+          'status',
+          'channel',
+          'relativeTimeLabel',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.code is string
+        && data.code.size() >= 1
+        && data.code.size() <= 40
+        && data.timestamp is string
+        && data.timestamp.size() >= 1
+        && data.timestamp.size() <= 64
+        && data.displayTime is string
+        && data.displayTime.size() >= 1
+        && data.displayTime.size() <= 40
+        && data.displayDate is string
+        && data.displayDate.size() >= 1
+        && data.displayDate.size() <= 60
+        && data.cashierName is string
+        && data.cashierName.size() >= 1
+        && data.cashierName.size() <= 100
+        && data.method is string
+        && data.method in ['cash', 'qris']
+        && data.methodLabel is string
+        && data.methodLabel.size() >= 1
+        && data.methodLabel.size() <= 40
+        && (!data.keys().hasAny(['referenceCode']) || (data.referenceCode is string && data.referenceCode.size() <= 80))
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && data.items[0] is map
+        && data.subtotal is number
+        && data.subtotal >= 0
+        && data.tax is number
+        && data.tax >= 0
+        && data.total is number
+        && data.total >= 0
+        && (!data.keys().hasAny(['cashTendered']) || (data.cashTendered is number && data.cashTendered >= 0))
+        && (!data.keys().hasAny(['changeAmount']) || (data.changeAmount is number && data.changeAmount >= 0))
+        && data.status is string
+        && data.status in ['Sukses', 'Selesai']
+        && data.channel is string
+        && data.channel in ['Kasir', 'Takeaway', 'GoFood']
+        && (!data.keys().hasAny(['relativeTimeLabel']) || (data.relativeTimeLabel is string && data.relativeTimeLabel.size() <= 40))
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================
+    // Collection Rules
+    // =========================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+      allow delete: if false;
+
+      match /store/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId) && docId == 'settings' && parentUserExists(userId);
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(docId)
+          && docId == 'settings'
+          && isValidStoreConfig(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(docId)
+          && docId == 'settings'
+          && isValidStoreConfig(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeName',
+            'branchName',
+            'address',
+            'phone',
+            'logoUrl',
+            'shiftName',
+            'shiftHours',
+            'dailyTarget',
+            'monthlyTarget',
+            'updatedAt'
+          ])
+          && parentUserExists(userId);
+        allow delete: if false;
+      }
+
+      match /products/{productId} {
+        allow get: if isOwner(userId) && isValidId(productId) && parentUserExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(productId)
+          && isValidProductItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(productId)
+          && isValidProductItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'sku',
+              'name',
+              'shortDesc',
+              'category',
+              'categoryLabel',
+              'badgeText',
+              'badgeVariant',
+              'price',
+              'hpp',
+              'stock',
+              'unit',
+              'minStock',
+              'imageUrl',
+              'featuredInPos',
+              'updatedAt'
+            ])
+          )
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(productId) && parentUserExists(userId);
+      }
+
+      match /cashiers/{cashierId} {
+        allow get: if isOwner(userId) && isValidId(cashierId) && parentUserExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(cashierId)
+          && isValidCashierStaff(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(cashierId)
+          && isValidCashierStaff(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'email',
+            'role',
+            'roleTitle',
+            'shift',
+            'avatarUrl',
+            'updatedAt'
+          ])
+          && parentUserExists(userId);
+        allow delete: if isOwner(userId) && isValidId(cashierId) && parentUserExists(userId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId) && parentUserExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(transactionId)
+          && isValidPosTransaction(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(transactionId) && parentUserExists(userId);
+      }
+    }
+  }
+}

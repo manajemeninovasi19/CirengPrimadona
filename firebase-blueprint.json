@@ -1,0 +1,375 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated store owner Google account profile and metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID of the signed-in Google account."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Store identity, shift schedule, logo, and sales target configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "branchName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "shiftName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "shiftHours": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dailyTarget": {
+          "type": "number"
+        },
+        "monthlyTarget": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "storeName",
+        "branchName",
+        "shiftName",
+        "shiftHours",
+        "dailyTarget",
+        "monthlyTarget",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductItem": {
+      "title": "ProductItem",
+      "description": "Catalog product item with pricing, HPP, stock, and low-stock warning threshold.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "shortDesc": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "category": {
+          "type": "string",
+          "enum": ["goreng", "isi", "frozen", "saus", "minuman", "umum"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badgeText": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "badgeVariant": {
+          "type": "string",
+          "enum": ["primary", "secondary", "tertiary", "inverse", "neutral"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "hpp": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "minStock": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "featuredInPos": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sku",
+        "name",
+        "category",
+        "categoryLabel",
+        "price",
+        "hpp",
+        "stock",
+        "unit",
+        "minStock",
+        "imageUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashierStaff": {
+      "title": "CashierStaff",
+      "description": "Cashier operator profile assigned to store shifts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["kasir", "owner"]
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shift": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "email", "role", "roleTitle", "shift", "avatarUrl", "createdAt", "updatedAt"]
+    },
+    "PosTransaction": {
+      "title": "PosTransaction",
+      "description": "Immutable completed POS sale transaction record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "displayTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "displayDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "cashierName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "method": {
+          "type": "string",
+          "enum": ["cash", "qris"]
+        },
+        "methodLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "referenceCode": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "items": {
+          "type": "array"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "tax": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "cashTendered": {
+          "type": "number"
+        },
+        "changeAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Sukses", "Selesai"]
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Kasir", "Takeaway", "GoFood"]
+        },
+        "relativeTimeLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "code",
+        "timestamp",
+        "displayTime",
+        "displayDate",
+        "cashierName",
+        "method",
+        "methodLabel",
+        "items",
+        "subtotal",
+        "tax",
+        "total",
+        "status",
+        "channel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private authenticated Google account user profile document."
+    },
+    "/users/{userId}/store/{docId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Store settings document for the authenticated user."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "POS product catalog owned by the authenticated user."
+    },
+    "/users/{userId}/cashiers/{cashierId}": {
+      "schema": { "$ref": "#/entities/CashierStaff" },
+      "description": "Cashier operators configured by the authenticated user."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/PosTransaction" },
+      "description": "Completed POS sales transactions owned by the authenticated user."
+    }
+  }
+}
